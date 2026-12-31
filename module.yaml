@@ -26,6 +26,7 @@ require:
   core-bus.subscribe: "*"
 needs:
   data: true
+  memory_mib: 64
 events:
   catalog: releases.changed
   progress: upgrade.changed
