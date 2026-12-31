@@ -21,7 +21,7 @@ make build
 Use PCL’s own web app and simulator with an isolated demo configuration as described in [PCL’s module guide](https://github.com/prusa3d/prusa-connect/blob/v0.1.0-beta.4/docs/src/content/docs/writing-your-first-module.md). Keep physical printers disconnected from the demo. Review the permission checks in [module.yaml](../module.yaml) and the [network access requirements](#network-access) before approving the install. Replace the configuration path below with the demo server’s configuration.
 
 ```sh
-prusa-connect module add firmware-updates.connect-minimal.nebhale.com@0.1.0 \
+prusa-connect module add firmware-updates.connect-minimal.nebhale.com@0.2.1 \
   -config /path/to/config.yaml -from "$PWD/dist" -approve
 ```
 
