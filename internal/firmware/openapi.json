@@ -1,0 +1,222 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Minimal Firmware Updates",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/updates": {
+      "get": {
+        "operationId": "listMinimalFirmwareUpdates",
+        "summary": "List compatible stable updates",
+        "description": "Returns a map keyed by printer ID for the current user. The map is empty while the release catalog is unavailable.",
+        "responses": {
+          "200": {
+            "description": "Matching updates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/Update"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Fleet data unavailable"
+          }
+        }
+      }
+    },
+    "/upgrade/{id}": {
+      "post": {
+        "operationId": "upgradeFirmware",
+        "summary": "Start a confirmed firmware upgrade",
+        "description": "Checks the device and queues release validation and download. Read progress for the next authorized step.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Update"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid selection"
+          },
+          "409": {
+            "description": "The action was refused, failed or could not be verified"
+          },
+          "202": {
+            "description": "Upgrade accepted"
+          }
+        }
+      }
+    },
+    "/progress": {
+      "get": {
+        "operationId": "getFirmwareProgress",
+        "summary": "Read active firmware upgrades",
+        "description": "Returns progress by printer ID for attempts started by the caller. Refresh after upgrade or device events.",
+        "responses": {
+          "200": {
+            "description": "Current progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/Progress"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Printer status unavailable"
+          }
+        }
+      }
+    },
+    "/upgrade/{id}/{step}": {
+      "post": {
+        "operationId": "continueFirmwareUpgrade",
+        "summary": "Advance a confirmed firmware upgrade",
+        "description": "Only the original caller can claim the copy or install step. The service verifies the transfer before issuing a command.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "step",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "copy",
+                "install"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "attempt"
+                ],
+                "properties": {
+                  "attempt": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Step processed. Check progress for the outcome."
+          },
+          "400": {
+            "description": "Missing attempt"
+          },
+          "409": {
+            "description": "Attempt is unavailable or the step has already been claimed"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Update": {
+        "type": "object",
+        "required": [
+          "model",
+          "installed",
+          "target",
+          "assetId",
+          "digest"
+        ],
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "installed": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "assetId": {
+            "type": "integer"
+          },
+          "digest": {
+            "type": "string"
+          }
+        }
+      },
+      "Progress": {
+        "type": "object",
+        "required": [
+          "attempt",
+          "phase"
+        ],
+        "properties": {
+          "attempt": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "downloading",
+              "ready",
+              "starting",
+              "uploading",
+              "checking",
+              "installing",
+              "waiting",
+              "failed"
+            ]
+          },
+          "percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "transfer": {
+            "type": "string"
+          },
+          "failure": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

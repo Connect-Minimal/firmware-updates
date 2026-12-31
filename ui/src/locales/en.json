@@ -1,0 +1,23 @@
+{
+  "_meta.language": "English",
+  "firmware.label": "Firmware",
+  "firmware.action": "Upgrade to {version}",
+  "firmware.title": "Upgrade {printer} to {version}?",
+  "firmware.description": "The printer is running {installed}. Prusa Connect will copy the firmware to its USB drive and restart the printer to install it. Leave the drive inserted and the power on. Check the printer display for prompts.",
+  "firmware.confirm": "Upgrade and restart",
+  "firmware.busy": "Already upgrading",
+  "firmware.unavailable": "Check printer and permissions",
+  "firmware.changed": "Recheck firmware",
+  "firmware.usb": "Check USB drive",
+  "firmware.download": "Download failed",
+  "firmware.transfer": "USB copy unconfirmed",
+  "firmware.flash": "Flash unconfirmed",
+  "firmware.unverified": "Check printer display",
+  "firmware.unknown": "Check printer status",
+  "firmware.resume": "Reload to continue",
+  "firmware.downloading": "Downloading",
+  "firmware.uploading": "Uploading",
+  "firmware.installing": "Installing",
+  "firmware.waiting": "Waiting for printer",
+  "firmware.expired": "Upgrade expired"
+}

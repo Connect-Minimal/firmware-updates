@@ -1,0 +1,53 @@
+name: minimal-firmware-updates
+title: Minimal Firmware Updates
+summary: See and install stable firmware updates right from your printer’s card or page.
+codeowner: Connect Minimal
+kind: sink
+version: 0.1.0
+license: Apache-2.0
+contract_major: 1
+openapi: internal/firmware/openapi.json
+platforms:
+  - linux_amd64
+  - linux_arm64
+  - linux_arm
+  - darwin_amd64
+  - darwin_arm64
+  - windows_amd64
+  - windows_arm64
+require:
+  core: ">=0.1.0-beta.4"
+  core-device.list: "*"
+  core-device.get: "*"
+  core-device.send: "*"
+  core-device.files: "*"
+  core-device.command: "*"
+  core-access.check: "*"
+  core-bus.subscribe: "*"
+needs:
+  data: true
+events:
+  catalog: releases.changed
+  progress: upgrade.changed
+# All device calls run as the user making the request.
+checks:
+  - read_storage
+  - operate
+  - configure
+egress:
+  - host: api.github.com
+    why: Check Prusa Buddy releases hourly and request the selected firmware after confirmation.
+    sends: Public repository path, extension version, HTTP cache validators and selected firmware asset ID.
+  - host: release-assets.githubusercontent.com
+    why: Download the selected firmware if GitHub redirects the request.
+    sends: GitHub-supplied asset URL and extension version.
+ui:
+  entry: ui/index.js
+  library: ">=0.1.0 <1.0.0"
+  contributes:
+    device_header:
+      - id: firmware
+        title: Firmware
+    device_card:
+      - id: firmware
+        title: Firmware
