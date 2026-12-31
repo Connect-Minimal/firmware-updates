@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	moduleVersion = "0.1.0"
+	moduleVersion = "0.2.0"
 	agent         = "Minimal-Firmware-Updates/" + moduleVersion
 )
 

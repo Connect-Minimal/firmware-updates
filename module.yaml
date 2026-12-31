@@ -3,7 +3,7 @@ title: Minimal Firmware Updates
 summary: See and install stable firmware updates right from your printer’s card or page.
 codeowner: Connect Minimal
 kind: sink
-version: 0.1.0
+version: 0.2.0
 license: Apache-2.0
 contract_major: 1
 openapi: internal/firmware/openapi.json
