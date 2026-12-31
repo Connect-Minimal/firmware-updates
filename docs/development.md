@@ -120,4 +120,6 @@ Keep `main.go` beside `module.yaml` so the [marketplace builder](https://github.
 
 ## Visual identity
 
-Reuse the [Connect Minimal wordmark](brand/connect-minimal.svg) at 32 pixels high. Its single orange accent is `#fa6831`. Pair it with a monochrome 32-pixel line icon for each extension. [Minimal Firmware Updates](brand/minimal-firmware-updates.svg) uses the bolt and drive. Both SVGs follow the reader’s color scheme. Keep these assets in documentation and marketplace materials. In PCL, use only the native theme and controls.
+Use the [Connect Minimal wordmark](brand/connect-minimal.svg) at 32 pixels high. Its orange accent is `#fa6831`. The wordmark and the [monochrome bolt and drive](brand/minimal-firmware-updates.svg) follow the reader’s color scheme in documentation and marketplace materials. In PCL, use only the native theme and controls.
+
+On GitHub, the README and organization profile use the [square icon](brand/icon.png). Upload the [wide image](brand/social-preview.png) under **Settings → Social preview**. Both PNGs have editable SVGs beside them.

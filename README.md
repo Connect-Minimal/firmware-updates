@@ -1,6 +1,6 @@
 <img src="docs/brand/connect-minimal.svg" alt="Connect Minimal" width="212">
 
-# <img src="docs/brand/minimal-firmware-updates.svg" alt="" width="30"> Minimal Firmware Updates
+# <img src="docs/brand/icon.png" alt="" width="32" align="absmiddle"> Minimal Firmware Updates
 
 When there’s a stable firmware update for your printer, **Prusa Connect Local** shows it next to the version you’re running.
 
