@@ -35,10 +35,23 @@ type cache struct {
 	client  *http.Client
 	now     func() time.Time
 	wake    chan struct{}
+
+	printDir string
+	imageDir string
+	fileMu   sync.Mutex
+	pending  map[string]*imageFetch
 }
 
 func newCache(dir string, client *http.Client) *cache {
-	c := &cache{path: filepath.Join(dir, "buddy-releases.json"), client: client, now: time.Now, wake: make(chan struct{}, 1)}
+	c := &cache{
+		path:     filepath.Join(dir, "buddy-releases.json"),
+		printDir: filepath.Join(dir, "print"),
+		imageDir: filepath.Join(dir, "images"),
+		pending:  make(map[string]*imageFetch),
+		client:   client,
+		now:      time.Now,
+		wake:     make(chan struct{}, 1),
+	}
 	if raw, err := os.ReadFile(c.path); err == nil {
 		var saved snapshot
 		if json.Unmarshal(raw, &saved) == nil && (saved.Body != nil || saved.Failures > 0) {

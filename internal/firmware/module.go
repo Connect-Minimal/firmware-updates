@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	moduleVersion = "0.2.1"
+	moduleVersion = "0.3.0"
 	agent         = "Minimal-Firmware-Updates/" + moduleVersion
 )
 
@@ -63,6 +63,7 @@ func Serve(channel io.ReadWriter) error {
 		}
 		client := &http.Client{Timeout: 2 * time.Minute, CheckRedirect: allowAssetRedirect}
 		app.cache = newCache(grants.Data, client)
+		app.workers.Go(func() { app.cache.cleanImages(lifetime) })
 		app.workers.Go(func() {
 			app.announce(lifetime, func(ctx context.Context) error { return bus.Emit(ctx, "progress", "", struct{}{}) })
 		})

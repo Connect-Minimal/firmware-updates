@@ -21,7 +21,7 @@ make build
 Use PCL’s own web app and simulator with an isolated demo configuration as described in [PCL’s module guide](https://github.com/prusa3d/prusa-connect/blob/v0.1.0-beta.4/docs/src/content/docs/writing-your-first-module.md). Keep physical printers disconnected from the demo. Review the permission checks in [module.yaml](../module.yaml) and the [network access requirements](#network-access) before approving the install. Replace the configuration path below with the demo server’s configuration.
 
 ```sh
-prusa-connect module add firmware-updates.connect-minimal.nebhale.com@0.2.1 \
+prusa-connect module add firmware-updates.connect-minimal.nebhale.com@0.3.0 \
   -config /path/to/config.yaml -from "$PWD/dist" -approve
 ```
 
@@ -58,15 +58,19 @@ All printers share a persistent [release cache](../internal/firmware/cache.go). 
 
 When a supported stable offer changes, the `catalog` endpoint emits `<namespace>.releases.changed` with an empty payload. Both views share a subscription through `host.client.events()`. Each browser reads `GET /updates` under the current user on load and after changes. The Go tests advance a virtual clock to check scheduling with no open pages. The UI tests cover missed events and changes during an in-flight read.
 
-After confirmation, the [upgrade service](../internal/firmware/upgrade.go) rechecks the printer and selected release. It builds the [GitHub release asset request](https://docs.github.com/en/rest/releases/assets#get-a-release-asset) from the fixed Prusa Buddy repository and the numeric asset ID. Each download uses one API request with `Accept: application/octet-stream`. GitHub can stream the file directly or redirect once to `https://release-assets.githubusercontent.com`. The extension rejects redirects on release list requests and ignores download URLs in release metadata.
+After confirmation, the [upgrade service](../internal/firmware/upgrade.go) rechecks the printer and selected release. Printers that need the same GitHub asset ID and SHA-256 digest share one download. The [image cache](../internal/firmware/images.go) keeps the verified file in the module’s private `images/` directory for 24 hours from download, including across restarts. Each attempt gets a separate file in `print/` so PCL can delete it after delivery. The service checks the size and SHA-256 as it writes each copy. A stale or corrupt image triggers a fresh download.
+
+On startup and as files expire, the extension removes regular `buddy-*.bbf` files older than 24 hours from both directories. This also clears partial downloads and transfer files left behind by a crash.
+
+For a new download, the server builds the [GitHub release asset request](https://docs.github.com/en/rest/releases/assets#get-a-release-asset) from the fixed Prusa Buddy repository and the numeric asset ID. Each download uses one API request with `Accept: application/octet-stream`. GitHub can stream the file directly or redirect once to `https://release-assets.githubusercontent.com`. The extension rejects redirects on release list requests and ignores download URLs in release metadata.
 
 ### One confirmation, short requests
 
-PCL [limits ordinary module calls to ten seconds](https://github.com/prusa3d/prusa-connect/blob/v0.1.0-beta.4/internal/extension/supervisor/policy.go#L26-L27). The [host accepts device calls as a user only during their request](https://github.com/prusa3d/prusa-connect/blob/v0.1.0-beta.4/internal/app/resourcehost/modules.go#L687-L704). Each route has an eight-second budget. Only release validation and the download run in a background worker. The module needs no standing device or storage permissions.
+PCL [limits ordinary module calls to ten seconds](https://github.com/prusa3d/prusa-connect/blob/v0.1.0-beta.4/internal/extension/supervisor/policy.go#L26-L27). The [host accepts device calls as a user only during their request](https://github.com/prusa3d/prusa-connect/blob/v0.1.0-beta.4/internal/app/resourcehost/modules.go#L687-L704). Each route has an eight-second budget. Release validation and image preparation run in a background worker. The module needs no standing device or storage permissions.
 
 | Route | Behavior |
 | --- | --- |
-| `POST /upgrade/{id}` | Validate the selection, printer, permissions and USB drive. Reserve the printer and return `202`. Download to private module storage and check length and SHA-256. |
+| `POST /upgrade/{id}` | Validate the selection, printer, permissions and USB drive. Reserve the printer and return `202`. Prepare a verified copy from the cache or a new download. |
 | `GET /progress` | Read the caller’s attempts and reconcile the reported version after restart. This route never starts a copy or sends a command. |
 | `POST /upgrade/{id}/copy` | Record a PCL event cursor, recheck the printer and ask PCL to send the private file to a fresh USB path. PCL returns a transfer ID and owns the copy. |
 | `POST /upgrade/{id}/install` | Replay the matching PCL transfer receipt, check the USB file size and recheck the release, device and permissions. Claim the flash once and issue `core.command.flash`. |

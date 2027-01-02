@@ -20,6 +20,8 @@ Once your printer is up to date, the line disappears.
 
 The extension checks for releases every hour, even when your browser is closed. Open pages refresh automatically when available updates change.
 
+If several printers need the same firmware, they share one download for 24 hours. You still confirm each printer’s upgrade separately.
+
 ## Supported printers
 
 - CORE One and CORE One L, including their INDX variants

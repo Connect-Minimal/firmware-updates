@@ -2,11 +2,8 @@ package firmware
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -64,59 +61,6 @@ func allowAssetRedirect(req *http.Request, via []*http.Request) error {
 	return nil
 }
 
-// Only a validated release asset can reach this function. Stream directly
-// into private module storage and expose it to PCL only after verification.
-func (c *cache) download(ctx context.Context, a asset, progress func(int)) (string, error) {
-	// Build the endpoint from the selected asset ID, ignoring links in the release metadata.
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("%s%d", assetRoot, a.ID), nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Accept", "application/octet-stream")
-	req.Header.Set("User-Agent", agent)
-	resp, err := c.client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 || (resp.ContentLength >= 0 && resp.ContentLength != a.Size) {
-		return "", errors.New("image unavailable or wrong length")
-	}
-	dir := filepath.Join(filepath.Dir(c.path), "print")
-	if err = os.MkdirAll(dir, 0700); err != nil {
-		return "", err
-	}
-	file, err := os.CreateTemp(dir, "buddy-*.bbf")
-	if err != nil {
-		return "", err
-	}
-	hash := sha256.New()
-	counter := &downloadMeter{total: a.Size, report: progress}
-	size, copyErr := io.Copy(io.MultiWriter(file, hash, counter), io.LimitReader(resp.Body, a.Size+1))
-	closeErr := file.Close()
-	if copyErr != nil || closeErr != nil || size != a.Size || fmt.Sprintf("sha256:%x", hash.Sum(nil)) != a.Digest {
-		os.Remove(file.Name())
-		return "", errors.New("image verification failed")
-	}
-	return file.Name(), nil
-}
-
-type downloadMeter struct {
-	received, total int64
-	percent         int
-	report          func(int)
-}
-
-func (m *downloadMeter) Write(p []byte) (int, error) {
-	m.received += int64(len(p))
-	// Reserve 100% for the verified image.
-	if percent := min(99, int(m.received*100/m.total)); percent > m.percent {
-		m.percent = percent
-		m.report(percent)
-	}
-	return len(p), nil
-}
-
 // Only GitHub and the module's private directory are accessed outside a
 // user request. The work survives closing a tab but ends with the module.
 func (s *service) prepare(j *attempt) {
@@ -132,13 +76,15 @@ func (s *service) prepare(j *attempt) {
 		s.fail(j, "changed")
 		return
 	}
-	file, err := s.cache.download(ctx, image, func(percent int) {
+	file, err := s.cache.stage(ctx, image, func(percent int) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		if s.jobs[j.id] == j && j.state.Phase == "downloading" {
-			j.state.Percent = percent
-			s.signal()
+		for _, job := range s.jobs {
+			if job.state.Phase == "downloading" && job.selection.AssetID == image.ID && job.selection.Digest == image.Digest {
+				job.state.Percent = percent
+			}
 		}
+		s.signal()
 	})
 	if err != nil {
 		s.fail(j, "download")
